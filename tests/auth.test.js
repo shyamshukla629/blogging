@@ -7,6 +7,7 @@ import {
   hashPassword,
   verifyPassword,
 } from "../lib/auth.js";
+import { readStoredUser } from "../src/utils/userStorage.js";
 
 function createResponse() {
   return {
@@ -89,4 +90,34 @@ test("auth handlers report missing production configuration", async () => {
     if (previousSecret === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = previousSecret;
   }
+});
+
+test("malformed stored user data is cleared rather than crashing the app", () => {
+  const values = new Map([
+    ["user", "{invalid json"],
+    ["token", "stale-token"],
+  ]);
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    removeItem: (key) => values.delete(key),
+  };
+
+  assert.equal(readStoredUser(storage), null);
+  assert.equal(values.has("user"), false);
+  assert.equal(values.has("token"), false);
+});
+
+test("invalid user shapes are cleared from storage", () => {
+  const values = new Map([
+    ["user", JSON.stringify({ name: 7 })],
+    ["token", "stale-token"],
+  ]);
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    removeItem: (key) => values.delete(key),
+  };
+
+  assert.equal(readStoredUser(storage), null);
+  assert.equal(values.has("user"), false);
+  assert.equal(values.has("token"), false);
 });

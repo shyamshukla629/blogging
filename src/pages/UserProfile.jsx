@@ -2,10 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import apiClient from "../api/apiClient";
 import PostCard from "../components/PostCard";
+import { readStoredUser } from "../utils/userStorage";
 
 export default function UserProfile() {
   const { id } = useParams();
-  const currentUser = JSON.parse(localStorage.getItem("user") || "null");
+  const currentUser = readStoredUser();
   const isOwn = currentUser && currentUser._id === id;
 
   const [profile, setProfile] = useState(null);

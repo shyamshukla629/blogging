@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { readStoredUser } from "../utils/userStorage";
 
 export default function Navbar() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const user = readStoredUser();
 
   const toggleTheme = () => {
     document.documentElement.classList.toggle("dark");

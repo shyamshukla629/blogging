@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import apiClient from "../api/apiClient";
+import { readStoredUser } from "../utils/userStorage";
 
 export default function CommentSection({ postId, initialComments = [] }) {
   const [comments, setComments] = useState(initialComments);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const user = readStoredUser();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
