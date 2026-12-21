@@ -7,6 +7,7 @@ import {
   hashPassword,
   verifyPassword,
 } from "../lib/auth.js";
+import { getPostsFromResponse } from "../src/utils/postResponse.js";
 import { readStoredUser } from "../src/utils/userStorage.js";
 
 function createResponse() {
@@ -120,4 +121,12 @@ test("invalid user shapes are cleared from storage", () => {
   assert.equal(readStoredUser(storage), null);
   assert.equal(values.has("user"), false);
   assert.equal(values.has("token"), false);
+});
+
+test("posts response validation rejects SPA HTML instead of passing it to rendering", () => {
+  assert.throws(
+    () => getPostsFromResponse("<!doctype html><html></html>"),
+    { name: "TypeError" },
+  );
+  assert.deepEqual(getPostsFromResponse([]), []);
 });

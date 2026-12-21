@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import apiClient from "../api/apiClient";
 import PostCard from "../components/PostCard";
+import { getPostsFromResponse } from "../utils/postResponse";
 
 const TAG_OPTIONS = ["All", "AI", "MERN", "SEO", "Guides"];
 
@@ -10,6 +11,7 @@ export default function HomeFeed() {
   const [posts, setPosts] = useState([]);
   const [activeTag, setActiveTag] = useState("All");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
 
@@ -17,14 +19,19 @@ export default function HomeFeed() {
 
   useEffect(() => {
     setLoading(true);
+    setLoadError("");
     const params = {};
     if (query) params.q = query;
     if (activeTag !== "All") params.tag = activeTag;
 
     apiClient
       .get("/posts", { params })
-      .then((res) => setPosts(res.data))
-      .catch((err) => console.error(err))
+      .then(({ data }) => setPosts(getPostsFromResponse(data)))
+      .catch((err) => {
+        console.error("Failed to load articles:", err);
+        setPosts([]);
+        setLoadError("Articles are unavailable right now. Please try again later.");
+      })
       .finally(() => setLoading(false));
   }, [query, activeTag]);
 
@@ -61,6 +68,8 @@ export default function HomeFeed() {
 
           {loading ? (
             <p className="text-sm text-slate-500">Loading posts...</p>
+          ) : loadError ? (
+            <p role="alert" className="text-sm text-rose-500">{loadError}</p>
           ) : posts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center text-slate-500">
               No articles found yet. Click <strong>Write</strong> to publish your first post!
