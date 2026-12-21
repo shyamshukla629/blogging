@@ -8,20 +8,34 @@ export default function AuthPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isLogin && password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    setLoading(true);
     try {
       setError("");
       const endpoint = isLogin ? "/auth/login" : "/auth/register";
-      const payload = isLogin ? { email, password } : { name, email, password };
+      const payload = isLogin
+        ? { email: email.trim().toLowerCase(), password }
+        : { name: name.trim(), email: email.trim().toLowerCase(), password };
       const { data } = await apiClient.post(endpoint, payload);
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
       navigate("/");
     } catch (err) {
-      setError(err.response?.data?.message || "Authentication failed");
+      if (!err.response) {
+        setError("Cannot reach server. Check that your backend is running and VITE_API_URL is correct.");
+      } else {
+        setError(err.response?.data?.message || "Authentication failed");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -60,22 +74,27 @@ export default function AuthPage() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
+            placeholder="Password (min 6 chars)"
+            minLength={6}
             required
             className="w-full px-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:border-brand-600"
           />
           {error && <p className="text-xs text-rose-500 font-medium">{error}</p>}
           <button
             type="submit"
-            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition"
+            disabled={loading}
+            className="w-full py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white shadow-sm transition"
           >
-            {isLogin ? "Sign In" : "Create Account"}
+            {loading ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}
           </button>
         </form>
 
         <button
           type="button"
-          onClick={() => setIsLogin(!isLogin)}
+          onClick={() => {
+            setIsLogin(!isLogin);
+            setError("");
+          }}
           className="mt-5 text-xs font-medium text-brand-600 hover:underline"
         >
           {isLogin ? "Need an account? Register" : "Already have an account? Sign In"}

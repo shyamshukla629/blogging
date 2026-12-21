@@ -26,6 +26,29 @@ export default function UserProfile() {
     }
   }, [id, isOwn]);
 
+  const handlePublishDraft = async (post) => {
+    try {
+      const { data } = await apiClient.put(`/posts/${post._id}`, {
+        title: post.title,
+        content: post.content,
+        summary: post.summary,
+        coverImage: post.coverImage,
+        tags: post.tags,
+        metaTitle: post.metaTitle,
+        metaDescription: post.metaDescription,
+        status: "published",
+      });
+      setDrafts((prev) => prev.filter((d) => d._id !== post._id));
+      setProfile((prev) => ({
+        ...prev,
+        posts: [data, ...prev.posts],
+      }));
+      setTab("published");
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to publish draft");
+    }
+  };
+
   if (error) return <p className="max-w-5xl mx-auto px-4 py-16 text-rose-500">{error}</p>;
   if (!profile) return <p className="max-w-5xl mx-auto px-4 py-16 text-slate-500">Loading profile...</p>;
 
@@ -98,7 +121,21 @@ export default function UserProfile() {
             Nothing here yet.
           </div>
         ) : (
-          items.map((post) => <PostCard key={post._id} post={post} />)
+          items.map((post) => (
+            <div key={post._id} className="space-y-2">
+              <PostCard post={post} />
+              {tab === "drafts" && isOwn && (
+                <div className="flex justify-end">
+                  <button
+                    onClick={() => handlePublishDraft(post)}
+                    className="px-4 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
+                  >
+                    Publish Draft
+                  </button>
+                </div>
+              )}
+            </div>
+          ))
         )}
       </div>
     </section>
